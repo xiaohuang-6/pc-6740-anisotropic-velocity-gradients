@@ -1,0 +1,18 @@
+ideal_euler dt=2.000000e-02 dE/E0=-2.429917e-06 herm=2.119719e-17
+ideal_euler dt=1.000000e-02 dE/E0=-3.051353e-07 herm=1.934139e-17
+ideal_euler_ratio=7.9634
+inviscid_strat_N2 dt=2.000000e-02 dE/E0=-8.517122e-06 Ek=1.940860e-01 Ep=1.559111e-01 herm=2.110382e-17
+inviscid_strat_N2 dt=1.000000e-02 dE/E0=-1.064669e-06 Ek=1.940864e-01 Ep=1.559132e-01 herm=2.964297e-17
+inviscid_strat_ratio=7.9998
+forced_N0.0 rk3=0 maxdt=2.500000e-02 Ek=6.740934e-01 Ep=0.000000e+00 berr_tot=-1.585032e-03 berr_k=-1.585032e-03 berr_p=0.000000e+00
+forced_N0.0 rk3=0 maxdt=1.250000e-02 Ek=7.592005e-01 Ep=0.000000e+00 berr_tot=-8.047704e-04 berr_k=-8.047704e-04 berr_p=0.000000e+00
+forced_N0.0 rk3=1 maxdt=2.500000e-02 Ek=6.740934e-01 Ep=0.000000e+00 berr_tot=-2.902538e-04 berr_k=-2.902538e-04 berr_p=0.000000e+00
+forced_N0.0 rk3=1 maxdt=1.250000e-02 Ek=7.592005e-01 Ep=0.000000e+00 berr_tot=-5.421580e-05 berr_k=-5.421580e-05 berr_p=0.000000e+00
+forced_N2.0 rk3=0 maxdt=2.500000e-02 Ek=5.449671e-01 Ep=1.595781e-01 berr_tot=-1.250330e-03 berr_k=-4.806818e-04 berr_p=-7.696486e-04
+forced_N2.0 rk3=0 maxdt=1.250000e-02 Ek=5.487747e-01 Ep=1.607288e-01 berr_tot=-6.033141e-04 berr_k=-2.853555e-04 berr_p=-3.179586e-04
+forced_N2.0 rk3=1 maxdt=2.500000e-02 Ek=5.449671e-01 Ep=1.595781e-01 berr_tot=-2.461582e-04 berr_k=-1.364247e-04 berr_p=-1.097335e-04
+forced_N2.0 rk3=1 maxdt=1.250000e-02 Ek=5.487747e-01 Ep=1.607288e-01 berr_tot=-4.433869e-05 berr_k=-2.511236e-05 berr_p=-1.922633e-05
+forced_N6.0 rk3=0 maxdt=2.500000e-02 Ek=6.511733e-01 Ep=1.816689e-01 berr_tot=-2.168843e-03 berr_k=-3.097586e-03 berr_p=9.287426e-04
+forced_N6.0 rk3=0 maxdt=1.250000e-02 Ek=6.126575e-01 Ep=1.965991e-01 berr_tot=-6.716819e-04 berr_k=-3.933193e-03 berr_p=3.261511e-03
+forced_N6.0 rk3=1 maxdt=2.500000e-02 Ek=6.511733e-01 Ep=1.816689e-01 berr_tot=-1.432029e-03 berr_k=-7.102247e-04 berr_p=-7.218041e-04
+forced_N6.0 rk3=1 maxdt=1.250000e-02 Ek=6.126575e-01 Ep=1.965991e-01 berr_tot=-2.285056e-04 berr_k=-1.133098e-04 berr_p=-1.151958e-04

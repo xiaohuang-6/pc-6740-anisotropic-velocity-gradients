@@ -1,0 +1,11 @@
+[PASS] data/manifest.json: 11 files verified; solve.cpp.gz == fam00 (098afe8ab6310604)
+[PASS] orig_512: 512 runs, 14336 samples, failed=0, max_div=1.289e-15, max_bid=1.236e-08, max_esum=2.539e-08, max_m1=8.345e-15
+[PASS] orig_512 regimes: strict=0, moderate=7, under=9; max|bErr|=3.046e-03 (rel=1.550e-03)
+[PASS] orig_n96 physics: N=0 dHdz:H=1.0029 S3_LH=-0.5038 S3_LZ=-0.5056 F4_uz=5.228>F4_LH=4.114; N=6 dHdz:H=5.2910 S3_LZ=+0.0135 S5_LZ=+0.531 S7_LZ=+19.52
+[PASS] selftest O(dt^3): ideal_euler_ratio=7.9634, inviscid_strat_N2_ratio=7.9998
+[PASS] parity_n72: c0=136.83x (5.941e-04->4.342e-06), c2=56.60x (5.702e-04->1.007e-05), c3=4.38x (4.201e-04->9.594e-05)
+[PASS] diff_n48 & dt_check_n48: exact traj parity, N=6 RK3 halving 9.80x / 8.22x, dt=0.004 gain=13.42x
+[PASS] resolved_n64: 24 runs (16 strict, 8 mod), herm=0.00e+00, div=6.97e-16, parsG=2.38e-14, parsW=4.77e-14, |Q/Qw|=4.37e-16, |R/Qw15|=2.84e-16, |Rs+Rw|=0.00e+00
+[PASS] resolved_n64 budgets: max|bErr|=1.010e-03, max|bErr_k|=5.109e-04, max|bErr_p|=4.994e-04
+[PASS] tamper_tests: 8/8 fail-closed (orig_div_max_perturbation, orig_budget_identity_tamper, orig_cauchy_schwarz_F4_tamper, summary_S3_LZ_mismatch, parity_n72_Ek_tamper, resolved_Betchov_Q_tamper, resolved_alignment_norm_tamper, dt_check_rk3_order_tamper)
+VERDICT: PASS (PC-6740 partial result verified)

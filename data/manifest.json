@@ -1,0 +1,60 @@
+{
+  "problem": "PC-6740",
+  "files": [
+    {
+      "path": "diff_n48.json.gz",
+      "bytes": 134385,
+      "sha256": "ec230e4629edea9b97df290389c25c976e7e018857dd7cea0545116e88626774"
+    },
+    {
+      "path": "dt_check_n48.json.gz",
+      "bytes": 17903,
+      "sha256": "2a4217305f63a464a1f53c26f3bd066933f6b4ce78e2a638eba7004430c3c228"
+    },
+    {
+      "path": "orig_parity_n72.json.gz",
+      "bytes": 14053,
+      "sha256": "cb7363832d59659e74b39a610ec5da55dc4653c95b30c02752fa0a5fb11ea1b5"
+    },
+    {
+      "path": "orig_results_0.json.gz",
+      "bytes": 2773962,
+      "sha256": "e5c20d4759e821e6769e03bd90161ff1cd9a788aeb0ca82b607dac17215dbeb7"
+    },
+    {
+      "path": "orig_results_1.json.gz",
+      "bytes": 2791709,
+      "sha256": "6f0455453daa146ee1df1325e9083d96a419202ebc61e6d97b9d584a9d485bb2"
+    },
+    {
+      "path": "orig_results_2.json.gz",
+      "bytes": 2752546,
+      "sha256": "424e0040765a9724f3c133058225aafb42e34fa9f766732bef029cc585ea2799"
+    },
+    {
+      "path": "orig_results_3.json.gz",
+      "bytes": 2775019,
+      "sha256": "f8ab280090361b10103f575ad95a3a8c4f1ed9b913d2406e0716a3d9f2ee415e"
+    },
+    {
+      "path": "resolved_n64.json.gz",
+      "bytes": 430857,
+      "sha256": "983ee4cea45933d4bdfb4b2a2286812710679a2aa84617d6ebaab1fd2393b6ff"
+    },
+    {
+      "path": "selftest_output.txt",
+      "bytes": 1995,
+      "sha256": "a52e0e4f19967ad5023a12c60d503d73e4cab51f40fc94bfadb57d0e92bae602"
+    },
+    {
+      "path": "solve.cpp.gz",
+      "bytes": 5984,
+      "sha256": "26a56ec0ee2bee63b8d32e7dcc71cf206172f0381367023a1b6228d76584fb42"
+    },
+    {
+      "path": "solve_fixed.cpp.gz",
+      "bytes": 9106,
+      "sha256": "dc4112a52af2214f77b268ae242628f19af7c55df60f959e7b2eaa046fa75f66"
+    }
+  ]
+}
