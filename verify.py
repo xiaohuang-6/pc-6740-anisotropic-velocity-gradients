@@ -13,8 +13,10 @@ Checks:
   7. Resolved n=64 solve_fixed ensemble: strict/moderate resolution bounds, Parseval, Betchov,
      Q-R quadrant normalization, vorticity-strain alignment, isotropic null control, and
      stratified anisotropy trends.
-  8. Cross-check against summary.json.
-  9. Eight fail-closed tamper tests perturbing real physics observables.
+  8. Cross-check against summary.json, including Revision-1 checks (N=6 drifting-window
+     time series & paired late-minus-early shift, n=64 vs n=96 N=6 odd moments, fixed-N=0.5
+     excess vs Re_b, and the Re_b in (4.60, 39.17) resolved-data gap).
+  9. Ten fail-closed tamper tests perturbing real physics observables.
 """
 import copy
 import gzip
@@ -192,12 +194,12 @@ def check_orig_512(shards, summary):
     # 2. Monotonic pancake-layer increase in dH/dz:dH/dH with N (0 -> 0.5 -> 2 -> 6)
     d_seq = [gmap[(ci, 96)]["dhdh"] for ci in [0, 1, 2, 3]]
     require(d_seq[0] < d_seq[1] < d_seq[2] < d_seq[3] and d_seq[3] > 5.0, "dHdz:H monotonicity violated")
-    # 3. Monotonic vertical skewness suppression & sign inversion at N=6 (case 3)
+    # 3. Monotonic vertical skewness suppression; positive sign inversion ONLY at N=6 case 3 (drifting window)
     s3z_seq = [gmap[(ci, 96)]["s3lz"] for ci in [0, 1, 2, 3]]
     require(s3z_seq[0] < s3z_seq[1] < s3z_seq[2] < s3z_seq[3], "S3_LZ monotonicity violated")
-    require(gmap[(3, 96)]["s3lz"] > 2.5 * gmap[(3, 96)]["s3lz_sem"], "S3_LZ at N=6 must be >2.5 sigma positive")
-    require(gmap[(3, 96)]["s5lz"] > 4.0 * gmap[(3, 96)]["s5lz_sem"], "S5_LZ at N=6 must be >4 sigma positive")
-    require(gmap[(3, 96)]["s7lz"] > 4.0 * gmap[(3, 96)]["s7lz_sem"], "S7_LZ at N=6 must be >4 sigma positive")
+    require(gmap[(3, 96)]["s3lz"] > 2.5 * gmap[(3, 96)]["s3lz_sem"], "case 3 n=96 S3_LZ must be >2.5 sigma positive")
+    require(gmap[(3, 96)]["s5lz"] > 4.0 * gmap[(3, 96)]["s5lz_sem"], "case 3 n=96 S5_LZ must be >4 sigma positive")
+    require(gmap[(3, 96)]["s7lz"] > 4.0 * gmap[(3, 96)]["s7lz_sem"], "case 3 n=96 S7_LZ must be >4 sigma positive")
     # 4. Under-resolved n=72->96 drift in case 7 must vastly exceed moderately resolved case 3 for dHdz:H
     drift_c3 = abs(gmap[(3, 96)]["dhdh"] - gmap[(3, 72)]["dhdh"]) / gmap[(3, 72)]["dhdh"]
     drift_c7 = abs(gmap[(7, 96)]["dhdh"] - gmap[(7, 72)]["dhdh"]) / gmap[(7, 72)]["dhdh"]
@@ -348,6 +350,100 @@ def check_resolved_n64(res_d, summary):
     return mx
 
 
+def check_revision_1(shards, res_d, summary):
+    # Ensure stale wording keys were removed from original_512_audit
+    orig_s = summary["original_512_audit"]
+    require("steady_window_t_min" not in orig_s, "stale key steady_window_t_min present")
+    require("gamma_N_scaling_n96" not in orig_s, "stale key gamma_N_scaling_n96 present")
+    require("averaging_window_t_min" in orig_s and orig_s["averaging_window_t_min"] == 9.5, "averaging_window_t_min mismatch")
+    rev = summary["revision_1_amendments"]
+
+    # Point 1: case 3 (N=6, n=96, nu=0.009) drifting window time series & paired half diff
+    cs3 = [c for d in shards for c in d["cases"] if c["case"] == 3 and c["n"] == 96]
+    require(len(cs3) == 32, "expected 32 case 3 n=96 runs")
+    ts3 = sorted({s["t"] for s in cs3[0]["samples"] if s["t"] >= 9.5})
+    require(len(ts3) == 15, "expected 15 samples in t>=9.5")
+    p1 = rev["point_1_N6_drifting_window"]
+    require(len(p1["case3_n96_time_resolved"]) == 15, "expected 15 time-resolved points")
+    for t, rec in zip(ts3, p1["case3_n96_time_resolved"]):
+        require(abs(rec["t"] - t) < 1e-9, "time grid mismatch")
+        dhs = []
+        for c in cs3:
+            s = [x for x in c["samples"] if x["t"] == t][0]
+            m = s["gradient_raw_moments"]
+            dhs.append((m[2][1] + m[5][1]) / (m[1][1] + m[3][1]))
+        require(abs(mean(dhs) - rec["dHdz_over_dHdH"]["mean"]) < 1e-9, "case 3 n=96 time-resolved dHdz:H mismatch")
+    # Sub-window endpoints [9.5, 11.5] and [17.5, 19.0]
+    def win_dh(lo, hi):
+        vals = []
+        for c in cs3:
+            ss = [s for s in c["samples"] if lo <= s["t"] <= hi]
+            m = [[mean([s["gradient_raw_moments"][r][p] for s in ss]) for p in range(8)] for r in range(9)]
+            vals.append((m[2][1] + m[5][1]) / (m[1][1] + m[3][1]))
+        return mean(vals), sem(vals)
+    w_early = win_dh(9.5, 11.5)
+    w_late = win_dh(17.5, 19.0)
+    require(abs(w_early[0] - p1["case3_n96_subwindows"][0]["dHdz_over_dHdH"]["mean"]) < 1e-9, "early subwindow mismatch")
+    require(abs(w_late[0] - p1["case3_n96_subwindows"][3]["dHdz_over_dHdH"]["mean"]) < 1e-9, "late subwindow mismatch")
+    require(w_late[0] - w_early[0] > 0.8, "case 3 n=96 upward drift from 9.5-11.5 to 17.5-19.0 expected >0.8")
+    # Paired late-minus-early (first 8 vs last 7)
+    et, lt = ts3[:8], ts3[8:]
+    diffs = []
+    for c in cs3:
+        se = [s for s in c["samples"] if s["t"] in et]
+        sl = [s for s in c["samples"] if s["t"] in lt]
+        me = [[mean([s["gradient_raw_moments"][r][p] for s in se]) for p in range(8)] for r in range(9)]
+        ml = [[mean([s["gradient_raw_moments"][r][p] for s in sl]) for p in range(8)] for r in range(9)]
+        diffs.append((ml[2][1] + ml[5][1]) / (ml[1][1] + ml[3][1]) - (me[2][1] + me[5][1]) / (me[1][1] + me[3][1]))
+    d_mu, d_se = mean(diffs), sem(diffs)
+    require(abs(d_mu - p1["case3_n96_paired_first8_vs_last7"]["delta_dHdz_over_dHdH"]["mean"]) < 1e-9, "paired diff mismatch")
+    require(abs(d_se - p1["case3_n96_paired_first8_vs_last7"]["delta_dHdz_over_dHdH"]["sem"]) < 1e-9, "paired sem mismatch")
+    require(d_mu > 4.0 * d_se, "case 3 n=96 drift must exceed 4 sigma")
+
+    # Point 2: N=6 n=64 S3_LZ and S5_LZ are negative (no sign inversion there)
+    p2 = {e["label"]: e for e in rev["point_2_N6_odd_moments_comparison"]["groups_kmax_ge_1"]}
+    for ci, lbl in [(13, "res_c13_n64_nu0.020"), (17, "res_c17_n64_nu0.012")]:
+        cs = [c for c in res_d["cases"] if c["case"] == ci]
+        s3s, s5s = [], []
+        for c in cs:
+            ss = [s for s in c["samples"] if s["t"] >= 9.5]
+            m = [[mean([s["gradient_raw_moments"][r][p] for s in ss]) for p in range(8)] for r in range(9)]
+            s3s.append(m[8][2] / m[8][1] ** 1.5)
+            s5s.append(m[8][4] / m[8][1] ** 2.5)
+        require(mean(s3s) < 0.0 and mean(s5s) < 0.0, lbl + " expected negative S3_LZ and S5_LZ")
+        require(abs(mean(s3s) - p2[lbl]["S3_LZ"]["mean"]) < 1e-9, lbl + " summary S3_LZ mismatch")
+        require(abs(mean(s5s) - p2[lbl]["S5_LZ"]["mean"]) < 1e-9, lbl + " summary S5_LZ mismatch")
+    require(p2["orig_c3_n96_nu0.009"]["S3_LZ"]["mean"] > 0.0 and p2["orig_c3_n96_nu0.009"]["S5_LZ"]["mean"] > 0.0,
+            "case 3 n=96 positive odd moments mismatch")
+
+    # Point 3: part (iii) withdrawn; fixed-N=0.5 excess flat; Re_b gap in (4.60, 39.17)
+    p3 = rev["point_3_part_iii_withdrawn"]
+    require(p3["status"] == "withdrawn", "part (iii) status must be withdrawn")
+    all_strat = p3["all_stratified_groups_kmax_ge_1"]
+    in_gap = [r for r in all_strat if 4.6041 < r["Re_b"] < 39.170]
+    require(len(in_gap) == 0 and p3["resolved_Re_b_gap"]["groups_in_gap"] == 0, "unexpected resolved group in Re_b gap")
+    n05 = { (r["case"], r["n"]): r for r in p3["fixed_N_0p5_groups"] }
+    # Recompute fixed N=0.5 excesses from raw data
+    def group_excess(cs):
+        vals = []
+        for c in cs:
+            ss = [s for s in c["samples"] if s["t"] >= 9.5]
+            m = [[mean([s["gradient_raw_moments"][r][p] for s in ss]) for p in range(8)] for r in range(9)]
+            vals.append((m[2][1] + m[5][1]) / (m[1][1] + m[3][1]) - 1.0)
+        return mean(vals)
+    c11 = [c for c in res_d["cases"] if c["case"] == 11]
+    c15 = [c for c in res_d["cases"] if c["case"] == 15]
+    c1_96 = [c for d in shards for c in d["cases"] if c["case"] == 1 and c["n"] == 96]
+    ex11, ex15, ex1 = group_excess(c11), group_excess(c15), group_excess(c1_96)
+    require(abs(ex11 - n05[(11, 64)]["dHdz_excess"]) < 1e-9, "case 11 N=0.5 excess mismatch")
+    require(abs(ex15 - n05[(15, 64)]["dHdz_excess"]) < 1e-9, "case 15 N=0.5 excess mismatch")
+    require(abs(ex1 - n05[(1, 96)]["dHdz_excess"]) < 1e-9, "case 1 n=96 N=0.5 excess mismatch")
+    # Demonstrate non-1/Re_b behavior: Re_b doubles (>2x) while excess ratio stays within 0.8..1.2
+    require(n05[(1, 96)]["Re_b"] / n05[(11, 64)]["Re_b"] > 2.0 and 0.8 < ex1 / ex11 < 1.2,
+            "fixed-N=0.5 excess non-1/Re_b check failed")
+    return w_early[0], w_late[0], d_mu, d_se, p2["res_c13_n64_nu0.020"]["S3_LZ"]["mean"], p2["res_c17_n64_nu0.012"]["S3_LZ"]["mean"], ex11, ex15, ex1, p3["resolved_Re_b_gap"]["lower_Re_b"], p3["resolved_Re_b_gap"]["upper_Re_b"]
+
+
 def run_tamper_tests(shards, par, orig_lookup, diff_d, dt_d, res_d, summary):
     def expect_fail(name, fn):
         try:
@@ -414,6 +510,20 @@ def run_tamper_tests(shards, par, orig_lookup, diff_d, dt_d, res_d, summary):
         check_diff_and_dt_n48(diff_d, d)
     passed.append(expect_fail("dt_check_rk3_order_tamper", t8))
 
+    # 9. Perturb Revision-1 case 3 n=96 paired drifting-window shift
+    def t9():
+        sm = copy.deepcopy(summary)
+        sm["revision_1_amendments"]["point_1_N6_drifting_window"]["case3_n96_paired_first8_vs_last7"]["delta_dHdz_over_dHdH"]["mean"] = 0.0
+        check_revision_1(shards, res_d, sm)
+    passed.append(expect_fail("rev1_case3_drift_tamper", t9))
+
+    # 10. Perturb Revision-1 fixed-N=0.5 excess value
+    def t10():
+        sm = copy.deepcopy(summary)
+        sm["revision_1_amendments"]["point_3_part_iii_withdrawn"]["fixed_N_0p5_groups"][0]["dHdz_excess"] = 0.02
+        check_revision_1(shards, res_d, sm)
+    passed.append(expect_fail("rev1_fixed_N05_excess_tamper", t10))
+
     return passed
 
 
@@ -428,7 +538,7 @@ def main():
     print("[PASS] orig_512 regimes: strict=%d, moderate=%d, under=%d; max|bErr|=%.3e (rel=%.3e)" % (
         regimes["strictly_resolved"], regimes["moderately_resolved"], regimes["under_resolved"], max_berr, max_brel))
     g0, g3 = gmap[(0, 96)], gmap[(3, 96)]
-    print("[PASS] orig_n96 physics: N=0 dHdz:H=%.4f S3_LH=%.4f S3_LZ=%.4f F4_uz=%.3f>F4_LH=%.3f; N=6 dHdz:H=%.4f S3_LZ=%+.4f S5_LZ=%+.3f S7_LZ=%+.2f" % (
+    print("[PASS] orig_n96 avg(t>=9.5): N=0 dHdz:H=%.4f S3_LH=%.4f S3_LZ=%.4f F4_uz=%.3f>F4_LH=%.3f; N=6(drifting) dHdz:H=%.4f S3_LZ=%+.4f S5_LZ=%+.3f S7_LZ=%+.2f" % (
         g0["dhdh"], g0["s3lh"], g0["s3lz"], g0["f4uz"], g0["f4lh"], g3["dhdh"], g3["s3lz"], g3["s5lz"], g3["s7lz"]))
 
     st = check_selftest()
@@ -450,6 +560,9 @@ def main():
         mx["herm"], mx["div"], mx["pg"], mx["pw"], mx["q"], mx["r"], mx["betch"]))
     print("[PASS] resolved_n64 budgets: max|bErr|=%.3e, max|bErr_k|=%.3e, max|bErr_p|=%.3e" % (
         mx["be"], mx["bek"], mx["bep"]))
+
+    r1 = check_revision_1(shards, res_d, summary)
+    print("[PASS] revision_1: c3_n96 drift %.2f->%.2f (paired %+.4f±%.4f); n64 N=6 S3_LZ=%.4f/%.4f; N=0.5 ex=%.3f/%.3f/%.3f; gap Re_b=(%.2f,%.2f); part_iii=withdrawn" % r1)
 
     tampered = run_tamper_tests(shards, par, orig_lookup, diff_d, dt_d, res_d, summary)
     print("[PASS] tamper_tests: %d/%d fail-closed (%s)" % (len(tampered), len(tampered), ", ".join(tampered)))
